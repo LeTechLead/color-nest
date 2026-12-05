@@ -9,7 +9,8 @@
 <style>
   * { box-sizing: border-box; margin: 0; }
   :root {
-    --bga: 0%;          /* tile background lightness add — light theme lifts it */
+    --bgs: 95%;         /* tile background saturation base — vibrant jewel tones */
+    --bgl: 30%;         /* tile background lightness base */
     --sl: 1;            /* stroke lightness multiplier — light theme darkens strokes */
     --page-bg: #06060c;
     --ink: #dfe3ff;
@@ -18,7 +19,8 @@
     --scroll-thumb: #26264a;
   }
   [data-theme="light"] {
-    --bga: 79%;
+    --bgs: 88%;
+    --bgl: 87%;
     --sl: .72;
     --page-bg: #eceef5;
     --ink: #23233c;
@@ -52,7 +54,7 @@
     place-items: center;
     overflow: hidden;
     cursor: pointer;
-    background: hsl(var(--h, 0) 55% calc(13% + var(--bga, 0%)));
+    background: hsl(var(--h, 0) var(--bgs, 95%) var(--bgl, 30%));
     transition: transform .3s cubic-bezier(.2,.8,.2,1), filter .3s ease, box-shadow .3s ease;
     -webkit-tap-highlight-color: transparent;
     content-visibility: auto;
@@ -90,7 +92,7 @@
   .rp   { border-radius: 50%; border-style: solid; }
   .starw { position: relative; }
   .starw b { position: absolute; left: 50%; top: 50%; transform-origin: 50% 0; border-radius: 2px; }
-  .core { border-radius: 50%; background: hsl(var(--h, 0) 50% calc(8% + var(--bga, 0%)));
+  .core { border-radius: 50%; background: hsl(var(--h, 0) 70% calc(var(--bgl, 30%) - 16%));
           border: 1px solid hsl(var(--h, 0) 85% calc(62% * var(--sl, 1)) / .5); display: grid; place-items: center; }
   .coredot { border-radius: 50%;
              background: hsl(calc(var(--h, 0) + var(--a, 120)) 95% calc(68% * var(--sl, 1)));
@@ -498,7 +500,9 @@
     var c = makeCtx(rng);
     el.style.setProperty("--h", hue);
     el.style.setProperty("--a", c.accent);
-    el.style.background = "hsl(var(--h) " + ri(rng, 50, 62) + "% calc(" + ri(rng, 11, 16) + "% + var(--bga, 0%)))";
+    var offS = ri(rng, -10, 4), offL = ri(rng, -6, 6);
+    el.style.background = "hsl(var(--h) calc(var(--bgs, 95%) " + (offS >= 0 ? "+ " : "- ") + Math.abs(offS) +
+      "%) calc(var(--bgl, 30%) " + (offL >= 0 ? "+ " : "- ") + Math.abs(offL) + "%))";
     el.dataset.h = hue;
     el.dataset.seed = seed;
     el.innerHTML = FAMILIES[nextFamily()](c);
