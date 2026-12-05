@@ -8,17 +8,35 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2060%2060'%3E%3Crect%20width='60'%20height='60'%20fill='%230b0b16'/%3E%3Crect%20x='2'%20y='2'%20width='17'%20height='17'%20rx='3'%20fill='%23ff5d73'/%3E%3Crect%20x='21.5'%20y='2'%20width='17'%20height='17'%20rx='3'%20fill='%23ffd166'/%3E%3Crect%20x='41'%20y='2'%20width='17'%20height='17'%20rx='3'%20fill='%234ecdc4'/%3E%3Crect%20x='2'%20y='21.5'%20width='17'%20height='17'%20rx='3'%20fill='%237b6cff'/%3E%3Ccircle%20cx='30'%20cy='30'%20r='9.5'%20fill='%23ff9f1c'/%3E%3Crect%20x='41'%20y='21.5'%20width='17'%20height='17'%20rx='3'%20fill='%2306d6a0'/%3E%3Crect%20x='2'%20y='41'%20width='17'%20height='17'%20rx='3'%20fill='%23ef476f'/%3E%3Crect%20x='21.5'%20y='41'%20width='17'%20height='17'%20rx='3'%20fill='%23118ab2'/%3E%3Crect%20x='41'%20y='41'%20width='17'%20height='17'%20rx='3'%20fill='%23f78c6b'/%3E%3C/svg%3E">
 <style>
   * { box-sizing: border-box; margin: 0; }
+  :root {
+    --bga: 0%;          /* tile background lightness add — light theme lifts it */
+    --sl: 1;            /* stroke lightness multiplier — light theme darkens strokes */
+    --page-bg: #06060c;
+    --ink: #dfe3ff;
+    --pill-bg: rgb(10 10 20 / .72);
+    --pill-border: rgb(255 255 255 / .14);
+    --scroll-thumb: #26264a;
+  }
+  [data-theme="light"] {
+    --bga: 79%;
+    --sl: .72;
+    --page-bg: #eceef5;
+    --ink: #23233c;
+    --pill-bg: rgb(255 255 255 / .82);
+    --pill-border: rgb(20 20 40 / .14);
+    --scroll-thumb: #b6bcd6;
+  }
   html, body { height: 100%; }
   body {
-    background: #06060c;
+    background: var(--page-bg);
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    color: #dfe3ff;
+    color: var(--ink);
     scrollbar-width: thin;
-    scrollbar-color: #26264a #06060c;
+    scrollbar-color: var(--scroll-thumb) var(--page-bg);
   }
   ::-webkit-scrollbar { width: 10px; }
-  ::-webkit-scrollbar-track { background: #06060c; }
-  ::-webkit-scrollbar-thumb { background: #26264a; border-radius: 5px; }
+  ::-webkit-scrollbar-track { background: var(--page-bg); }
+  ::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 5px; }
 
   /* edge-to-edge mosaic: no padding, no gap, no radii */
   #grid {
@@ -34,7 +52,7 @@
     place-items: center;
     overflow: hidden;
     cursor: pointer;
-    background: radial-gradient(130% 130% at 50% 0%, hsl(var(--h, 0) 55% 13%), hsl(var(--h, 0) 60% 6%));
+    background: radial-gradient(130% 130% at 50% 0%, hsl(var(--h, 0) 55% calc(13% + var(--bga, 0%))), hsl(var(--h, 0) 60% calc(6% + var(--bga, 0%))));
     transition: transform .3s cubic-bezier(.2,.8,.2,1), filter .3s ease, box-shadow .3s ease;
     -webkit-tap-highlight-color: transparent;
     content-visibility: auto;
@@ -45,6 +63,10 @@
     filter: brightness(1.3) saturate(1.2);
     box-shadow: 0 10px 34px rgb(0 0 0 / .55);
     z-index: 5;
+  }
+  [data-theme="light"] .tile:hover {
+    filter: brightness(1.06) saturate(1.25);
+    box-shadow: 0 10px 30px rgb(35 35 80 / .28);
   }
   .tile:active { transform: scale(.96); }
   .tile.pop { animation: pop .42s cubic-bezier(.2,.8,.2,1); }
@@ -61,16 +83,16 @@
   .bar  { flex: 1; height: 100%; transform-origin: 50% 100%; }
   .dg   { display: grid; }
   .lc   { aspect-ratio: 1; }
-  .blob { box-shadow: 0 0 44px hsl(var(--h, 0) 90% 55% / .4); }
-  .oring  { border-radius: 50%; border: 1px solid hsl(var(--h, 0) 80% 62% / .35); }
+  .blob { box-shadow: 0 0 44px hsl(var(--h, 0) 90% calc(55% * var(--sl, 1)) / .4); }
+  .oring  { border-radius: 50%; border: 1px solid hsl(var(--h, 0) 80% calc(62% * var(--sl, 1)) / .35); }
   .sweep  { border-radius: 50%; }
   .rp   { border-radius: 50%; border-style: solid; }
   .ray  { border-radius: 50%; }
-  .core { border-radius: 50%; background: hsl(var(--h, 0) 50% 8%);
-          border: 1px solid hsl(var(--h, 0) 85% 62% / .5); display: grid; place-items: center; }
+  .core { border-radius: 50%; background: hsl(var(--h, 0) 50% calc(8% + var(--bga, 0%)));
+          border: 1px solid hsl(var(--h, 0) 85% calc(62% * var(--sl, 1)) / .5); display: grid; place-items: center; }
   .coredot { border-radius: 50%;
-             background: hsl(calc(var(--h, 0) + var(--a, 120)) 95% 68%);
-             box-shadow: 0 0 16px hsl(calc(var(--h, 0) + var(--a, 120)) 95% 60% / .9);
+             background: hsl(calc(var(--h, 0) + var(--a, 120)) 95% calc(68% * var(--sl, 1)));
+             box-shadow: 0 0 16px hsl(calc(var(--h, 0) + var(--a, 120)) 95% calc(60% * var(--sl, 1)) / .9);
              animation: pulse 3.2s ease-in-out infinite; }
   .spiral { position: relative; }
   .spiral b { position: absolute; border-radius: 50%; transform: translate(-50%, -50%); }
@@ -106,13 +128,24 @@
   #end { height: 2px; }
   #hint {
     position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
-    background: rgb(10 10 20 / .72); border: 1px solid rgb(255 255 255 / .14);
+    background: var(--pill-bg); border: 1px solid var(--pill-border);
     backdrop-filter: blur(8px); padding: 8px 16px; border-radius: 999px;
-    font-size: 13px; letter-spacing: .4px; color: #dfe3ff;
+    font-size: 13px; letter-spacing: .4px; color: var(--ink);
     opacity: .92; transition: opacity 1.2s ease; pointer-events: none; white-space: nowrap;
     z-index: 50;
   }
   #hint.gone { opacity: 0; }
+
+  #theme-btn {
+    position: fixed; top: 14px; right: 14px; z-index: 60;
+    width: 42px; height: 42px; border-radius: 50%;
+    border: 1px solid var(--pill-border);
+    background: var(--pill-bg); color: var(--ink);
+    backdrop-filter: blur(8px); cursor: pointer;
+    font-size: 19px; line-height: 1; display: grid; place-items: center;
+    transition: transform .2s ease;
+  }
+  #theme-btn:hover { transform: scale(1.12); }
 
   @media (prefers-reduced-motion: reduce) {
     .tile, .tile * { animation: none !important; transition: none !important; }
@@ -122,6 +155,7 @@
 <body>
 <main id="grid" aria-label="Infinite grid of colorful unique nested animations"></main>
 <div id="end" aria-hidden="true"></div>
+<button id="theme-btn" aria-label="Toggle color theme" title="Toggle light / dark">☀</button>
 <div id="hint">hover to energize &middot; click any tile to re-tint it &middot; scroll forever</div>
 <noscript><p style="padding:2rem">This page draws its tiles with JavaScript.</p></noscript>
 
@@ -146,10 +180,10 @@
   /* color helpers — every hue is an offset from the tile's --h so a
      click re-tint moves the whole tile coherently */
   function col(K, s, l, a) {
-    return "hsl(calc(var(--h) + " + K + ") " + s + "% " + l + "%" + (a == null ? "" : " / " + a) + ")";
+    return "hsl(calc(var(--h) + " + K + ") " + s + "% calc(" + l + "% * var(--sl, 1))" + (a == null ? "" : " / " + a) + ")";
   }
   function acc(s, l, a) {
-    return "hsl(calc(var(--h) + var(--a)) " + s + "% " + l + "%" + (a == null ? "" : " / " + a) + ")";
+    return "hsl(calc(var(--h) + var(--a)) " + s + "% calc(" + l + "% * var(--sl, 1))" + (a == null ? "" : " / " + a) + ")";
   }
 
   /* ================= per-tile context ================= */
@@ -449,7 +483,7 @@
     el.style.setProperty("--h", hue);
     el.style.setProperty("--a", c.accent);
     el.style.background = "radial-gradient(130% 130% " + pick(rng, GRADS) +
-      ", hsl(var(--h) 55% 13%), hsl(var(--h) 60% 6%))";
+      ", hsl(var(--h) 55% calc(13% + var(--bga, 0%))), hsl(var(--h) 60% calc(6% + var(--bga, 0%))))";
     el.dataset.h = hue;
     el.dataset.seed = seed;
     el.innerHTML = FAMILIES[nextFamily()](c);
@@ -532,6 +566,30 @@
 
   var hint = document.getElementById("hint");
   setTimeout(function () { hint.classList.add("gone"); }, 9000);
+
+  /* theme: follows system preference on first visit, toggle persists,
+     ?theme=dark|light forces it (headless test hook) */
+  var root = document.documentElement;
+  var btn = document.getElementById("theme-btn");
+  var storedTheme = null;
+  try { storedTheme = localStorage.getItem("color-nest-theme"); } catch (e) {}
+  var forcedTheme = new URLSearchParams(location.search).get("theme");
+  var theme = (forcedTheme === "light" || forcedTheme === "dark") ? forcedTheme
+    : (storedTheme === "light" || storedTheme === "dark") ? storedTheme
+    : (window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+  function applyTheme(t) {
+    root.dataset.theme = t;
+    btn.textContent = t === "dark" ? "☀" : "🌙";
+    btn.setAttribute("aria-label", t === "dark" ? "Switch to light theme" : "Switch to dark theme");
+    var mc = document.querySelector('meta[name="theme-color"]');
+    if (mc) mc.setAttribute("content", t === "dark" ? "#06060c" : "#eceef5");
+  }
+  applyTheme(theme);
+  btn.addEventListener("click", function () {
+    var t = root.dataset.theme === "dark" ? "light" : "dark";
+    applyTheme(t);
+    try { localStorage.setItem("color-nest-theme", t); } catch (e) {}
+  });
 
   /* headless test hooks (harmless in production):
      ?append=N     -> append N extra batches synchronously, then recycle
