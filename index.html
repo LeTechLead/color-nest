@@ -52,7 +52,7 @@
     place-items: center;
     overflow: hidden;
     cursor: pointer;
-    background: radial-gradient(130% 130% at 50% 0%, hsl(var(--h, 0) 55% calc(13% + var(--bga, 0%))), hsl(var(--h, 0) 60% calc(6% + var(--bga, 0%))));
+    background: hsl(var(--h, 0) 55% calc(13% + var(--bga, 0%)));
     transition: transform .3s cubic-bezier(.2,.8,.2,1), filter .3s ease, box-shadow .3s ease;
     -webkit-tap-highlight-color: transparent;
     content-visibility: auto;
@@ -85,9 +85,11 @@
   .lc   { aspect-ratio: 1; }
   .blob { box-shadow: 0 0 44px hsl(var(--h, 0) 90% calc(55% * var(--sl, 1)) / .4); }
   .oring  { border-radius: 50%; border: 1px solid hsl(var(--h, 0) 80% calc(62% * var(--sl, 1)) / .35); }
-  .sweep  { border-radius: 50%; }
+  .wiper  { position: relative; }
+  .wedge  { position: absolute; inset: 0; clip-path: polygon(50% 50%, 50% 0%, 100% 0%); }
   .rp   { border-radius: 50%; border-style: solid; }
-  .ray  { border-radius: 50%; }
+  .starw { position: relative; }
+  .starw b { position: absolute; left: 50%; top: 50%; transform-origin: 50% 0; border-radius: 2px; }
   .core { border-radius: 50%; background: hsl(var(--h, 0) 50% calc(8% + var(--bga, 0%)));
           border: 1px solid hsl(var(--h, 0) 85% calc(62% * var(--sl, 1)) / .5); display: grid; place-items: center; }
   .coredot { border-radius: 50%;
@@ -336,7 +338,7 @@
     var D = rf(rng, 1.2, 2.8) / c.spd;
     var mode = pick(rng, ["fwd", "rev", "center", "rand"]);
     var ease = pick(rng, ["ease-in-out", "cubic-bezier(.45,0,.55,1)", "linear", "steps(6, end)"]);
-    var gdir = pick(rng, ["to top", "to bottom"]);
+    var l1 = ri(rng, 45, 58);
     var out = '<i class="bars" style="gap:' + gap.toFixed(0) + "%;width:" + width.toFixed(0) + "%;height:" + height.toFixed(0) + '%">';
     for (var i = 0; i < n; i++) {
       var phase;
@@ -344,10 +346,10 @@
       else if (mode === "rev") phase = n - 1 - i;
       else if (mode === "center") phase = Math.abs(i - (n - 1) / 2);
       else phase = ri(rng, 0, 5);
-      var K = offs(c, i) + i * 4, l1 = ri(rng, 48, 60);
-      out += '<b class="bar" style="border-radius:' + ri(rng, 2, 7) + "px;background:linear-gradient(" + gdir + ", " +
-        col(K, 90, l1) + ", " + col(K + 30, 95, l1 + ri(rng, 8, 16)) +
-        ");animation:bar " + D.toFixed(2) + "s " + ease + " " + (-phase * D * 0.13).toFixed(2) + 's infinite"></b>';
+      var K = offs(c, i) + i * 4;
+      var l = l1 + ri(rng, -8, 12);
+      out += '<b class="bar" style="border-radius:' + ri(rng, 2, 7) + "px;background:" + col(K, 90, l) +
+        ";animation:bar " + D.toFixed(2) + "s " + ease + " " + (-phase * D * 0.13).toFixed(2) + 's infinite"></b>';
     }
     return out + "</i>";
   }
@@ -366,23 +368,28 @@
         col(offs(c, 3), 85, 62, 0.3) + ";animation:spin " + c.d(rf(rng, 5, 10)) + 's linear infinite reverse">' +
         '<b class="sat" style="background:' + acc(95, 66) + ";box-shadow:0 0 12px " + acc(95, 60) + '"></b></i>';
     }
-    out += '<i class="blob" style="width:' + size.toFixed(0) + '%;aspect-ratio:1;background:linear-gradient(' + ri(rng, 0, 360) +
-      "deg, " + col(offs(c, 0), 92, 62) + ", " + acc(90, 52) + ");animation:" + anims + '"></i>';
+    out += '<i class="blob" style="width:' + size.toFixed(0) + '%;aspect-ratio:1;background:' +
+      col(offs(c, 0), 92, 62) + ";animation:" + anims + '"></i>';
     return out;
   }
 
   function sweep(c) {
-    var rng = c.rng, tail = ri(rng, 40, 150), D = rf(rng, 2.6, 5.5) / c.spd;
+    var rng = c.rng, D = rf(rng, 2.6, 5.5) / c.spd;
     var K = offs(c, 0), out = "";
-    if (rng() < 0.7) out += '<i class="oring" style="width:82%;aspect-ratio:1"></i>';
-    out += '<i class="sweep" style="width:82%;aspect-ratio:1;background:conic-gradient(from 0deg, ' +
-      col(K, 95, 64, 0.95) + ", " + col(K, 95, 60, 0.32) + " " + tail + "deg, transparent " + (tail + 55) +
-      "deg);animation:spin " + D.toFixed(1) + 's linear infinite"></i>';
-    if (rng() < 0.35) {
-      out += '<i class="sweep" style="width:58%;aspect-ratio:1;background:conic-gradient(from 0deg, ' +
-        acc(95, 64, 0.9) + ", " + acc(95, 60, 0.3) + " " + ri(rng, 30, 110) + 'deg, transparent 160deg);animation:spinrev ' +
-        (D * 1.5).toFixed(1) + 's linear infinite"></i>';
+    var steps = ri(rng, 2, 4), spread = rf(rng, 24, 42);
+    var alphas = [0.9, 0.5, 0.28, 0.15];
+    function wiper(size, colorAt, dur, reverse) {
+      var s = '<i class="wiper" style="width:' + size + "%;aspect-ratio:1;animation:spin " +
+        dur.toFixed(1) + "s linear infinite" + (reverse ? " reverse" : "") + '">';
+      for (var i = 0; i < steps; i++) {
+        s += '<b class="wedge" style="background:' + colorAt(i) +
+          (i ? ";transform:rotate(" + ((reverse ? 1 : -1) * i * spread).toFixed(0) + "deg)" : "") + '"></b>';
+      }
+      return s + "</i>";
     }
+    if (rng() < 0.7) out += '<i class="oring" style="width:82%;aspect-ratio:1"></i>';
+    out += wiper(82, function (i) { return col(K, 95, 64 - i * 3, alphas[i]); }, D, false);
+    if (rng() < 0.35) out += wiper(58, function (i) { return acc(95, 64 - i * 3, alphas[i]); }, D * 1.5, true);
     if (rng() < 0.8) out += coredot(rng);
     return out;
   }
@@ -404,16 +411,27 @@
   }
 
   function star(c) {
-    var rng = c.rng, step = ri(rng, 6, 16), wf = rf(rng, 0.25, 0.55);
-    var w = Math.max(2, Math.round(step * wf));
-    var out = '<i class="ray" style="width:168%;aspect-ratio:1;background:repeating-conic-gradient(' +
-      col(offs(c, 0), 92, 62, 0.72) + " 0 " + w + "deg, transparent " + w + "deg " + step +
-      'deg);animation:spin ' + c.d(rf(rng, 10, 26)) + 's linear infinite"></i>';
+    var rng = c.rng, out = "";
+    var taper = rng() < 0.5;
+    var reach = rf(rng, 38, 50);
+    function layer(n, w, colorAt, dur, reverse, len) {
+      var s = '<i class="starw" style="width:96%;aspect-ratio:1;animation:spin ' + dur +
+        "s linear infinite" + (reverse ? " reverse" : "") + '">';
+      for (var i = 0; i < n; i++) {
+        var a = (i * 360 / n).toFixed(1);
+        s += '<b style="width:' + w.toFixed(1) + "%;height:" + len.toFixed(0) + "%;margin-left:" + (-w / 2).toFixed(1) +
+          "%;transform:rotate(" + a + "deg);background:" + colorAt(i) +
+          (taper ? ";clip-path:polygon(28% 0%,72% 0%,58% 100%,42% 100%)" : "") + '"></b>';
+      }
+      return s + "</i>";
+    }
+    out += layer(ri(rng, 6, 16), rf(rng, 3, 9),
+      function (i) { return col(offs(c, i % 12), 92, 62, 0.8); },
+      c.d(rf(rng, 10, 26)), false, reach);
     if (rng() < 0.7) {
-      var step2 = ri(rng, 4, 14), w2 = Math.max(2, Math.round(step2 * rf(rng, 0.25, 0.5)));
-      out += '<i class="ray" style="width:168%;aspect-ratio:1;background:repeating-conic-gradient(' +
-        acc(92, 62, 0.5) + " 0 " + w2 + "deg, transparent " + w2 + "deg " + step2 +
-        'deg);animation:spinrev ' + c.d(rf(rng, 12, 30)) + 's linear infinite"></i>';
+      out += layer(ri(rng, 4, 10), rf(rng, 2.5, 6),
+        function () { return acc(92, 62, 0.55); },
+        c.d(rf(rng, 12, 30)), true, reach * rf(rng, 0.6, 0.85));
     }
     if (rng() < 0.8) {
       out += '<b class="core" style="width:' + ri(rng, 26, 44) + '%"><i style="width:30%;aspect-ratio:1;border-radius:50%;background:' +
@@ -474,16 +492,13 @@
     return bag.pop();
   }
 
-  var GRADS = ["at 50% 0%", "at 0% 50%", "at 100% 100%", "at 50% 120%", "at 100% 0%"];
-
   function buildTile(el, seed) {
     var rng = mulberry32(seed);
     var hue = Math.floor(rng() * 360);
     var c = makeCtx(rng);
     el.style.setProperty("--h", hue);
     el.style.setProperty("--a", c.accent);
-    el.style.background = "radial-gradient(130% 130% " + pick(rng, GRADS) +
-      ", hsl(var(--h) 55% calc(13% + var(--bga, 0%))), hsl(var(--h) 60% calc(6% + var(--bga, 0%))))";
+    el.style.background = "hsl(var(--h) " + ri(rng, 50, 62) + "% calc(" + ri(rng, 11, 16) + "% + var(--bga, 0%)))";
     el.dataset.h = hue;
     el.dataset.seed = seed;
     el.innerHTML = FAMILIES[nextFamily()](c);
