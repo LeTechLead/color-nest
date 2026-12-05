@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#06060c">
+<title>Color Nest — an infinite grid of unique nested animations</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2060%2060'%3E%3Crect%20width='60'%20height='60'%20fill='%230b0b16'/%3E%3Crect%20x='2'%20y='2'%20width='17'%20height='17'%20rx='3'%20fill='%23ff5d73'/%3E%3Crect%20x='21.5'%20y='2'%20width='17'%20height='17'%20rx='3'%20fill='%23ffd166'/%3E%3Crect%20x='41'%20y='2'%20width='17'%20height='17'%20rx='3'%20fill='%234ecdc4'/%3E%3Crect%20x='2'%20y='21.5'%20width='17'%20height='17'%20rx='3'%20fill='%237b6cff'/%3E%3Ccircle%20cx='30'%20cy='30'%20r='9.5'%20fill='%23ff9f1c'/%3E%3Crect%20x='41'%20y='21.5'%20width='17'%20height='17'%20rx='3'%20fill='%2306d6a0'/%3E%3Crect%20x='2'%20y='41'%20width='17'%20height='17'%20rx='3'%20fill='%23ef476f'/%3E%3Crect%20x='21.5'%20y='41'%20width='17'%20height='17'%20rx='3'%20fill='%23118ab2'/%3E%3Crect%20x='41'%20y='41'%20width='17'%20height='17'%20rx='3'%20fill='%23f78c6b'/%3E%3C/svg%3E">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body {
+    background: #06060c;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: #dfe3ff;
+    scrollbar-width: thin;
+    scrollbar-color: #26264a #06060c;
+  }
+  ::-webkit-scrollbar { width: 10px; }
+  ::-webkit-scrollbar-track { background: #06060c; }
+  ::-webkit-scrollbar-thumb { background: #26264a; border-radius: 5px; }
+
+  /* edge-to-edge mosaic: no padding, no gap, no radii */
+  #grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+    gap: 0;
+    padding: 0;
+  }
+
+  .tile {
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    cursor: pointer;
+    background: radial-gradient(130% 130% at 50% 0%, hsl(var(--h, 0) 55% 13%), hsl(var(--h, 0) 60% 6%));
+    transition: transform .3s cubic-bezier(.2,.8,.2,1), filter .3s ease, box-shadow .3s ease;
+    -webkit-tap-highlight-color: transparent;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 128px;
+  }
+  .tile:hover {
+    transform: scale(1.055);
+    filter: brightness(1.3) saturate(1.2);
+    box-shadow: 0 10px 34px rgb(0 0 0 / .55);
+    z-index: 5;
+  }
+  .tile:active { transform: scale(.96); }
+  .tile.pop { animation: pop .42s cubic-bezier(.2,.8,.2,1); }
+  .tile.sleep, .tile.sleep * { animation-play-state: paused !important; }
+  .tile > * { grid-area: 1 / 1; }
+
+  /* shared shapes */
+  .rg   { border-radius: 50%; }
+  .sq   { border-style: solid; }
+  .fr   { aspect-ratio: 1; display: grid; place-items: center; border-style: solid; }
+  .arm  { border-radius: 50%; border: 1px solid transparent; position: relative; }
+  .sat  { position: absolute; top: -5px; left: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; }
+  .bars { display: flex; align-items: flex-end; }
+  .bar  { flex: 1; height: 100%; transform-origin: 50% 100%; }
+  .dg   { display: grid; }
+  .lc   { aspect-ratio: 1; }
+  .blob { box-shadow: 0 0 44px hsl(var(--h, 0) 90% 55% / .4); }
+  .oring  { border-radius: 50%; border: 1px solid hsl(var(--h, 0) 80% 62% / .35); }
+  .sweep  { border-radius: 50%; }
+  .rp   { border-radius: 50%; border-style: solid; }
+  .ray  { border-radius: 50%; }
+  .core { border-radius: 50%; background: hsl(var(--h, 0) 50% 8%);
+          border: 1px solid hsl(var(--h, 0) 85% 62% / .5); display: grid; place-items: center; }
+  .coredot { border-radius: 50%;
+             background: hsl(calc(var(--h, 0) + var(--a, 120)) 95% 68%);
+             box-shadow: 0 0 16px hsl(calc(var(--h, 0) + var(--a, 120)) 95% 60% / .9);
+             animation: pulse 3.2s ease-in-out infinite; }
+  .spiral { position: relative; }
+  .spiral b { position: absolute; border-radius: 50%; transform: translate(-50%, -50%); }
+
+  /* keyframes */
+  @keyframes spin    { to { transform: rotate(1turn); } }
+  @keyframes spinrev { to { transform: rotate(-1turn); } }
+  @keyframes pulse   { 0%, 100% { transform: scale(.82); opacity: .75; } 50% { transform: scale(1.08); opacity: 1; } }
+  @keyframes ripple  { 0% { transform: scale(.14); opacity: .95; } 100% { transform: scale(1.22); opacity: 0; } }
+  @keyframes bar     { 0%, 100% { transform: scaleY(.22); } 50% { transform: scaleY(1); } }
+  @keyframes dotwave { 0%, 100% { transform: scale(.38); opacity: .45; } 50% { transform: scale(1); opacity: 1; } }
+  @keyframes dotwave45 {
+    0%, 100% { transform: rotate(45deg) scale(.34); opacity: .45; }
+    50%      { transform: rotate(45deg) scale(1); opacity: 1; }
+  }
+  @keyframes hueflow { to { filter: hue-rotate(1turn); } }
+  @keyframes pop     { 0% { transform: scale(1); } 30% { transform: scale(.9); } 100% { transform: scale(1); } }
+  @keyframes morph {
+    0%, 100% { border-radius: 42% 58% 61% 39% / 45% 42% 58% 55%; }
+    33%      { border-radius: 61% 39% 34% 66% / 58% 63% 37% 42%; }
+    66%      { border-radius: 39% 61% 55% 45% / 39% 45% 55% 61%; }
+  }
+  @keyframes morph2 {
+    0%, 100% { border-radius: 58% 42% 30% 70% / 52% 66% 34% 48%; }
+    50%      { border-radius: 34% 66% 62% 38% / 66% 34% 48% 52%; }
+  }
+  @keyframes morph3 {
+    0%, 100% { border-radius: 50% 50% 24% 76% / 62% 30% 70% 38%; }
+    33%      { border-radius: 26% 74% 56% 44% / 40% 62% 38% 60%; }
+    66%      { border-radius: 68% 32% 42% 58% / 58% 44% 56% 42%; }
+  }
+
+  #end { height: 2px; }
+  #hint {
+    position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+    background: rgb(10 10 20 / .72); border: 1px solid rgb(255 255 255 / .14);
+    backdrop-filter: blur(8px); padding: 8px 16px; border-radius: 999px;
+    font-size: 13px; letter-spacing: .4px; color: #dfe3ff;
+    opacity: .92; transition: opacity 1.2s ease; pointer-events: none; white-space: nowrap;
+    z-index: 50;
+  }
+  #hint.gone { opacity: 0; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tile, .tile * { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<main id="grid" aria-label="Infinite grid of colorful unique nested animations"></main>
+<div id="end" aria-hidden="true"></div>
+<div id="hint">hover to energize &middot; click any tile to re-tint it &middot; scroll forever</div>
+<noscript><p style="padding:2rem">This page draws its tiles with JavaScript.</p></noscript>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ================= seeded randomness ================= */
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function ri(rng, lo, hi) { return lo + Math.floor(rng() * (hi - lo + 1)); }
+  function rf(rng, lo, hi) { return lo + rng() * (hi - lo); }
+  function pick(rng, arr) { return arr[Math.floor(rng() * arr.length)]; }
+
+  /* color helpers — every hue is an offset from the tile's --h so a
+     click re-tint moves the whole tile coherently */
+  function col(K, s, l, a) {
+    return "hsl(calc(var(--h) + " + K + ") " + s + "% " + l + "%" + (a == null ? "" : " / " + a) + ")";
+  }
+  function acc(s, l, a) {
+    return "hsl(calc(var(--h) + var(--a)) " + s + "% " + l + "%" + (a == null ? "" : " / " + a) + ")";
+  }
+
+  /* ================= per-tile context ================= */
+
+  var SCHEMES = [
+    { base: [0, 12, -12, 24, -24, 36, -36, 8, -8, 16, -16, 30], jit: 6,  accent: 30 },   // analogous
+    { base: [0, 180, 12, 192, -12, 168, 24, 204, 6, 186, 30, 150], jit: 0, accent: 180 }, // complementary
+    { base: [0, 120, 240, 12, 132, 252, 24, 108, 228, 36, 156, 276], jit: 0, accent: 120 }, // triadic
+    { base: [0, 150, 210, 15, 165, 225, 30, 180, 200, 45, 195, 240], jit: 5, accent: 165 },  // split
+    null                                                                                // scatter
+  ];
+
+  function offs(c, i) { return c.offs[i % c.offs.length]; }
+
+  function makeCtx(rng) {
+    var scheme = ri(rng, 0, 4);
+    var o, offs;
+    if (SCHEMES[scheme]) {
+      var j = SCHEMES[scheme].jit;
+      offs = SCHEMES[scheme].base.map(function (v) { return v + ri(rng, -j, j); });
+    } else {
+      offs = [];
+      for (var i = 0; i < 12; i++) offs.push(ri(rng, 0, 359));
+    }
+    var accent = (SCHEMES[scheme] ? SCHEMES[scheme].accent : ri(rng, 60, 300)) + ri(rng, -10, 10);
+    var spd = rf(rng, 0.7, 1.55);
+    return {
+      rng: rng, offs: offs, spd: spd, accent: accent,
+      d: function (base) { return Math.max(0.6, base / spd).toFixed(1); },
+      ease: function () {
+        return rng() < 0.88 ? "linear"
+          : pick(rng, ["steps(10, end)", "steps(16, end)", "cubic-bezier(.65,.05,.35,1)"]);
+      }
+    };
+  }
+
+  function coredot(rng, wPct) {
+    return '<b class="coredot" style="width:' + (wPct || ri(rng, 8, 16)) + '%;aspect-ratio:1"></b>';
+  }
+
+  /* ================= the 11 families ================= */
+
+  function rings(c) {
+    var rng = c.rng, n = ri(rng, 2, 6), outer = rf(rng, 72, 98), shrink = rf(rng, 0.6, 0.82);
+    var style = pick(rng, ["dashed", "dotted", "solid"]), wBase = rf(rng, 1.5, 3.5);
+    var D = rf(rng, 5, 14), sameDir = rng() < 0.4, dir0 = rng() < 0.5 ? "reverse" : "";
+    var ease = c.ease(), out = "";
+    for (var i = 0; i < n; i++) {
+      var size = (outer * Math.pow(shrink, i)).toFixed(1);
+      var w = Math.max(1, wBase * (1 - i * 0.12)).toFixed(1);
+      var d = (D * (1 + i * 0.22)).toFixed(1);
+      var dir = sameDir ? dir0 : (i % 2 ? "reverse" : "");
+      out += '<i class="rg" style="width:' + size + '%;aspect-ratio:1;border:' + w + 'px ' + style + " " +
+        col(offs(c, i), ri(rng, 80, 95), ri(rng, 56, 70), (0.9 - i * 0.1).toFixed(2)) +
+        ";animation:spin " + d + "s " + ease + " " + (-i * D * rf(rng, 0.08, 0.2)).toFixed(1) + "s infinite " + dir + '"></i>';
+    }
+    if (rng() < 0.6) out += coredot(rng);
+    return out;
+  }
+
+  function orbit(c) {
+    var rng = c.rng, arms = ri(rng, 1, 4), D0 = rf(rng, 3.5, 9);
+    var size = rf(rng, 70, 92), out = "", ease = c.ease();
+    for (var i = 0; i < arms; i++) {
+      var d = c.d(D0 * (1 + i * 0.55) + rf(rng, 0, 2));
+      var dir = rng() < 0.5 ? (i % 2 ? "reverse" : "") : (i % 2 ? "" : "reverse");
+      var satS = ri(rng, 6, 13);
+      var shape = pick(rng, ["50%", "18%", "22%"]);
+      var rot = shape === "22%" ? ";transform:rotate(45deg)" : "";
+      var ringOn = rng() < 0.75;
+      out += '<i class="arm" style="width:' + size.toFixed(1) + '%;aspect-ratio:1;' +
+        (ringOn ? "border-color:" + col(offs(c, i), 85, 62, 0.4) + ";" : "") +
+        "animation:spin " + d + "s " + ease + " " + (-i * 1.3).toFixed(1) + "s infinite " + dir + '">' +
+        '<b class="sat" style="width:' + satS + "px;height:" + satS + "px;margin:" + (-satS / 2) + "px 0 0 " + (-satS / 2) +
+        "px;border-radius:" + shape + rot + ";background:" + col(offs(c, i + 2), 95, 66) +
+        ";box-shadow:0 0 12px " + col(offs(c, i + 2), 95, 60) + '"></b>';
+      if (rng() < 0.3) {
+        out += '<b class="sat" style="top:auto;bottom:-5px;width:' + satS + "px;height:" + satS + "px;margin:0 0 " +
+          (-satS / 2) + "px " + (-satS / 2) + "px;border-radius:" + shape + rot + ";background:" + acc(95, 66) +
+          ';box-shadow:0 0 12px ' + acc(95, 60) + '"></b>';
+      }
+      out += "</i>";
+      size *= rf(rng, 0.55, 0.8);
+    }
+    if (rng() < 0.7) out += coredot(rng);
+    return out;
+  }
+
+  function squares(c) {
+    var rng = c.rng, n = ri(rng, 2, 5), outer = rf(rng, 76, 94), shrink = rf(rng, 0.66, 0.86);
+    var w = rf(rng, 1.5, 3), D = rf(rng, 5, 12), sameDir = rng() < 0.4;
+    var dir0 = rng() < 0.5 ? "reverse" : "", ease = c.ease(), out = "";
+    for (var i = 0; i < n; i++) {
+      var d = (D * (1 + i * 0.18)).toFixed(1);
+      var dir = sameDir ? dir0 : (i % 2 ? "reverse" : "");
+      out += '<i class="sq" style="width:' + (outer * Math.pow(shrink, i)).toFixed(1) + '%;aspect-ratio:1;border-width:' +
+        w.toFixed(1) + "px;border-radius:" + ri(rng, 0, 30) + "%;border-color:" +
+        col(offs(c, i), 88, 64 - i * 3, (0.9 - i * 0.15).toFixed(2)) +
+        ";animation:spin " + d + "s " + ease + " " + (-i * D * 0.14).toFixed(1) + "s infinite " + dir + '"></i>';
+    }
+    if (rng() < 0.5) out += coredot(rng);
+    return out;
+  }
+
+  function frames(c) {
+    var rng = c.rng, depth = ri(rng, 3, 6), ratio = rf(rng, 0.66, 0.88);
+    var radius = ri(rng, 16, 34), D = rf(rng, 6, 10);
+    var node = rng() < 0.8
+      ? '<b class="coredot" style="width:' + ri(rng, 20, 34) + '%;aspect-ratio:1"></b>'
+      : '<i class="sq" style="width:26%;aspect-ratio:1;border:2px solid ' + acc(90, 62) + ';border-radius:' + ri(rng, 0, 30) + '%"></i>';
+    for (var i = depth - 1; i >= 0; i--) {
+      var d = c.d(D + i * rf(rng, 0.4, 1.2));
+      var dir = i % 2 ? "reverse" : "";
+      node = '<i class="fr" style="width:' + (ratio * 100).toFixed(0) + "%;border-width:" + ri(rng, 1, 3) +
+        "px;border-radius:" + Math.max(4, radius - i * 3) + "%;border-color:" +
+        col(offs(c, i), 90, 66 - i * 4, (0.9 - i * 0.12).toFixed(2)) +
+        ";animation:spin " + d + "s linear " + (-i * 0.9).toFixed(1) + "s infinite " + dir + '">' + node + "</i>";
+    }
+    return node;
+  }
+
+  function lattice(c) {
+    var rng = c.rng, n = ri(rng, 2, 6);
+    var shape = pick(rng, ["dot", "square", "diamond"]);
+    var wave = pick(rng, ["diag", "ring", "rand"]);
+    var D = rf(rng, 1.6, 3.4) / c.spd;
+    var gap = rf(rng, 12, 30), width = rf(rng, 58, 82);
+    var anim = shape === "diamond" ? "dotwave45" : "dotwave";
+    var rad = shape === "dot" ? "50%" : shape === "square" ? ri(rng, 0, 16) + "%" : "18%";
+    var out = '<i class="dg" style="grid-template-columns:repeat(' + n + ',1fr);gap:' + gap.toFixed(0) +
+      "%;width:" + width.toFixed(0) + '%;aspect-ratio:1">';
+    var cx = (n - 1) / 2;
+    for (var r = 0; r < n; r++) for (var q = 0; q < n; q++) {
+      var phase, K;
+      if (wave === "diag") { phase = r + q; K = offs(c, r + q); }
+      else if (wave === "ring") {
+        var dist = Math.round(Math.sqrt((r - cx) * (r - cx) + (q - cx) * (q - cx)));
+        phase = dist; K = offs(c, 0) + dist * 16;
+      } else { phase = ri(rng, 0, 6); K = ri(rng, 0, 300); }
+      out += '<b class="lc" style="border-radius:' + rad + ";background:" + col(K, 92, 63) +
+        ";box-shadow:0 0 10px " + col(K, 92, 60, 0.7) +
+        ";animation:" + anim + " " + D.toFixed(2) + "s ease-in-out " + (-phase * D * 0.13).toFixed(2) + 's infinite"></b>';
+    }
+    return out + "</i>";
+  }
+
+  function bars(c) {
+    var rng = c.rng, n = ri(rng, 4, 12);
+    var gap = rf(rng, 3, 10), width = rf(rng, 58, 86), height = rf(rng, 48, 76);
+    var D = rf(rng, 1.2, 2.8) / c.spd;
+    var mode = pick(rng, ["fwd", "rev", "center", "rand"]);
+    var ease = pick(rng, ["ease-in-out", "cubic-bezier(.45,0,.55,1)", "linear", "steps(6, end)"]);
+    var gdir = pick(rng, ["to top", "to bottom"]);
+    var out = '<i class="bars" style="gap:' + gap.toFixed(0) + "%;width:" + width.toFixed(0) + "%;height:" + height.toFixed(0) + '%">';
+    for (var i = 0; i < n; i++) {
+      var phase;
+      if (mode === "fwd") phase = i;
+      else if (mode === "rev") phase = n - 1 - i;
+      else if (mode === "center") phase = Math.abs(i - (n - 1) / 2);
+      else phase = ri(rng, 0, 5);
+      var K = offs(c, i) + i * 4, l1 = ri(rng, 48, 60);
+      out += '<b class="bar" style="border-radius:' + ri(rng, 2, 7) + "px;background:linear-gradient(" + gdir + ", " +
+        col(K, 90, l1) + ", " + col(K + 30, 95, l1 + ri(rng, 8, 16)) +
+        ");animation:bar " + D.toFixed(2) + "s " + ease + " " + (-phase * D * 0.13).toFixed(2) + 's infinite"></b>';
+    }
+    return out + "</i>";
+  }
+
+  function blob(c) {
+    var rng = c.rng, size = rf(rng, 48, 76);
+    var morph = pick(rng, ["morph", "morph2", "morph3"]);
+    var anims = "morph " + c.d(rf(rng, 7, 14)) + "s ease-in-out infinite, spin " + c.d(rf(rng, 12, 26)) + "s linear infinite";
+    if (rng() < 0.5) anims += ", hueflow " + c.d(rf(rng, 16, 30)) + "s linear infinite";
+    var out = "";
+    if (rng() < 0.4) {
+      out += '<i class="oring" style="width:' + Math.min(96, size + rf(rng, 8, 18)).toFixed(0) + '%;aspect-ratio:1"></i>';
+    }
+    if (rng() < 0.45) {
+      out += '<i class="arm" style="width:' + Math.min(98, size + rf(rng, 14, 24)).toFixed(0) + '%;aspect-ratio:1;border-color:' +
+        col(offs(c, 3), 85, 62, 0.3) + ";animation:spin " + c.d(rf(rng, 5, 10)) + 's linear infinite reverse">' +
+        '<b class="sat" style="background:' + acc(95, 66) + ";box-shadow:0 0 12px " + acc(95, 60) + '"></b></i>';
+    }
+    out += '<i class="blob" style="width:' + size.toFixed(0) + '%;aspect-ratio:1;background:linear-gradient(' + ri(rng, 0, 360) +
+      "deg, " + col(offs(c, 0), 92, 62) + ", " + acc(90, 52) + ");animation:" + anims + '"></i>';
+    return out;
+  }
+
+  function sweep(c) {
+    var rng = c.rng, tail = ri(rng, 40, 150), D = rf(rng, 2.6, 5.5) / c.spd;
+    var K = offs(c, 0), out = "";
+    if (rng() < 0.7) out += '<i class="oring" style="width:82%;aspect-ratio:1"></i>';
+    out += '<i class="sweep" style="width:82%;aspect-ratio:1;background:conic-gradient(from 0deg, ' +
+      col(K, 95, 64, 0.95) + ", " + col(K, 95, 60, 0.32) + " " + tail + "deg, transparent " + (tail + 55) +
+      "deg);animation:spin " + D.toFixed(1) + 's linear infinite"></i>';
+    if (rng() < 0.35) {
+      out += '<i class="sweep" style="width:58%;aspect-ratio:1;background:conic-gradient(from 0deg, ' +
+        acc(95, 64, 0.9) + ", " + acc(95, 60, 0.3) + " " + ri(rng, 30, 110) + 'deg, transparent 160deg);animation:spinrev ' +
+        (D * 1.5).toFixed(1) + 's linear infinite"></i>';
+    }
+    if (rng() < 0.8) out += coredot(rng);
+    return out;
+  }
+
+  function ripple(c) {
+    var rng = c.rng, n = ri(rng, 2, 5), outer = rf(rng, 72, 96);
+    var D = rf(rng, 2.2, 4.2) / c.spd, w = rf(rng, 1.5, 3.5);
+    var ease = pick(rng, ["cubic-bezier(.25,.6,.4,1)", "ease-out", "linear"]), out = "";
+    for (var i = 0; i < n; i++) {
+      out += '<i class="rp" style="width:' + outer.toFixed(0) + '%;aspect-ratio:1;border-width:' + w.toFixed(1) +
+        "px;border-color:" + col(offs(c, i), 92, 66 - i * 5, 0.9) +
+        ";animation:ripple " + D.toFixed(1) + "s " + ease + " " + (-i * D / n).toFixed(2) + 's infinite"></i>';
+    }
+    if (rng() < 0.75) {
+      out += '<b class="coredot" style="width:' + ri(rng, 8, 14) + '%;aspect-ratio:1;animation:pulse ' +
+        (D / 2).toFixed(1) + 's ease-in-out infinite"></b>';
+    }
+    return out;
+  }
+
+  function star(c) {
+    var rng = c.rng, step = ri(rng, 6, 16), wf = rf(rng, 0.25, 0.55);
+    var w = Math.max(2, Math.round(step * wf));
+    var out = '<i class="ray" style="width:168%;aspect-ratio:1;background:repeating-conic-gradient(' +
+      col(offs(c, 0), 92, 62, 0.72) + " 0 " + w + "deg, transparent " + w + "deg " + step +
+      'deg);animation:spin ' + c.d(rf(rng, 10, 26)) + 's linear infinite"></i>';
+    if (rng() < 0.7) {
+      var step2 = ri(rng, 4, 14), w2 = Math.max(2, Math.round(step2 * rf(rng, 0.25, 0.5)));
+      out += '<i class="ray" style="width:168%;aspect-ratio:1;background:repeating-conic-gradient(' +
+        acc(92, 62, 0.5) + " 0 " + w2 + "deg, transparent " + w2 + "deg " + step2 +
+        'deg);animation:spinrev ' + c.d(rf(rng, 12, 30)) + 's linear infinite"></i>';
+    }
+    if (rng() < 0.8) {
+      out += '<b class="core" style="width:' + ri(rng, 26, 44) + '%"><i style="width:30%;aspect-ratio:1;border-radius:50%;background:' +
+        acc(95, 66) + ";box-shadow:0 0 14px " + acc(95, 60) + ";animation:pulse " + rf(rng, 2.2, 3.4).toFixed(1) +
+        's ease-in-out infinite"></i></b>';
+    }
+    return out;
+  }
+
+  function spiral(c) {
+    var rng = c.rng, n = ri(rng, 10, 26), R = rf(rng, 30, 44);
+    var angOff = rf(rng, 0, 360), dotS = rf(rng, 2.5, 7);
+    var grow = rng() < 0.5, Kstep = rf(rng, 6, 18);
+    var out = "";
+    function arm(count, rad, reverse, hueBase, sizeMul, glow) {
+      var s = '<i class="spiral" style="width:' + rf(rng, 84, 100).toFixed(0) + '%;aspect-ratio:1;animation:spin ' +
+        c.d(rf(rng, 9, 24)) + "s linear infinite " + (reverse ? "reverse" : "") + '">';
+      for (var i = 0; i < count; i++) {
+        var a = (i * 137.508 + angOff) * Math.PI / 180;
+        var rr = rad * Math.sqrt((i + 0.5) / count);
+        var x = (Math.cos(a) * rr).toFixed(2), y = (Math.sin(a) * rr).toFixed(2);
+        var sz = (dotS * sizeMul * (grow ? 0.5 + 0.9 * i / count : 1.2 - 0.7 * i / count)).toFixed(1);
+        var K = hueBase + Math.round(i * Kstep);
+        s += '<b style="left:calc(50% + ' + x + "%);top:calc(50% + " + y + "%);width:" + sz +
+          "%;aspect-ratio:1;background:" + col(K, 92, 63) + (glow && i % 2 === 0 ? ";box-shadow:0 0 7px " + col(K, 95, 60, 0.85) : "") + '"></b>';
+      }
+      return s + "</i>";
+    }
+    out += arm(n, R, rng() < 0.5, offs(c, 0), 1, true);
+    if (rng() < 0.4) out += arm(Math.max(6, Math.floor(n / 2)), R * rf(rng, 0.5, 0.7), true, 0, 0.6, false);
+    if (rng() < 0.3) out += coredot(rng, ri(rng, 7, 12));
+    return out;
+  }
+
+  var FAMILIES = [rings, orbit, squares, frames, lattice, bars, blob, sweep, ripple, star, spiral];
+
+  /* ================= infinite grid engine ================= */
+
+  var BATCH = 30, MAX_TILES = 1500;
+  var grid = document.getElementById("grid");
+  var end = document.getElementById("end");
+  var tiles = [];
+  var seedCounter = 0x9E3779B9 | 0;
+  var bag = [];
+
+  function nextSeed() {
+    seedCounter = (Math.imul(seedCounter, 1664525) + 1013904223) >>> 0;
+    return seedCounter;
+  }
+  function nextFamily() {
+    if (!bag.length) {
+      bag = FAMILIES.map(function (_, k) { return k; });
+      for (var i = bag.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var t = bag[i]; bag[i] = bag[j]; bag[j] = t;
+      }
+    }
+    return bag.pop();
+  }
+
+  var GRADS = ["at 50% 0%", "at 0% 50%", "at 100% 100%", "at 50% 120%", "at 100% 0%"];
+
+  function buildTile(el, seed) {
+    var rng = mulberry32(seed);
+    var hue = Math.floor(rng() * 360);
+    var c = makeCtx(rng);
+    el.style.setProperty("--h", hue);
+    el.style.setProperty("--a", c.accent);
+    el.style.background = "radial-gradient(130% 130% " + pick(rng, GRADS) +
+      ", hsl(var(--h) 55% 13%), hsl(var(--h) 60% 6%))";
+    el.dataset.h = hue;
+    el.dataset.seed = seed;
+    el.innerHTML = FAMILIES[nextFamily()](c);
+  }
+
+  var sleepIO = new IntersectionObserver(function (entries) {
+    for (var i = 0; i < entries.length; i++) {
+      entries[i].target.classList.toggle("sleep", !entries[i].isIntersecting);
+    }
+  }, { rootMargin: "250px" });
+
+  function appendBatch(n) {
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < n; i++) {
+      var el = document.createElement("div");
+      el.className = "tile";
+      buildTile(el, nextSeed());
+      tiles.push(el);
+      frag.appendChild(el);
+    }
+    grid.appendChild(frag);
+    for (var k = tiles.length - n; k < tiles.length; k++) sleepIO.observe(tiles[k]);
+    document.body.dataset.cnTiles = tiles.length;
+  }
+
+  function recycle() {
+    if (tiles.length <= MAX_TILES) return;
+    var vh = window.innerHeight, cand = [];
+    var lim = tiles.length - BATCH * 2; /* never touch the freshest tiles */
+    for (var i = 0; i < lim; i++) {
+      var r = tiles[i].getBoundingClientRect(); /* batched reads, then writes */
+      if (r.bottom < -vh * 2 || r.top > vh * 3) cand.push(tiles[i]);
+      if (cand.length >= 60) break;
+    }
+    for (var j = 0; j < cand.length; j++) buildTile(cand[j], nextSeed());
+  }
+
+  var io = new IntersectionObserver(function (entries) {
+    if (entries[0].isIntersecting) {
+      appendBatch(BATCH);
+      recycle();
+      io.unobserve(end); io.observe(end); /* re-arm even if still near */
+    }
+  }, { rootMargin: "1500px 0px" });
+
+  var scrollPending = false;
+  window.addEventListener("scroll", function () {
+    if (scrollPending) return;
+    scrollPending = true;
+    requestAnimationFrame(function () {
+      scrollPending = false;
+      var doc = document.documentElement;
+      if (doc.scrollHeight - window.scrollY - window.innerHeight < window.innerHeight * 2) {
+        appendBatch(BATCH);
+        recycle();
+      }
+    });
+  }, { passive: true });
+
+  /* initial fill: at least 2.5 viewports so the page never shows an empty band */
+  var guard = 0;
+  appendBatch(BATCH);
+  while (document.documentElement.scrollHeight < window.innerHeight * 2.5 && guard < 40) {
+    appendBatch(BATCH);
+    guard++;
+  }
+  io.observe(end);
+
+  /* click = re-tint + pop */
+  grid.addEventListener("click", function (e) {
+    var t = e.target.closest(".tile");
+    if (!t) return;
+    var nh = (Number(t.dataset.h) + 25 + Math.floor(Math.random() * 60)) % 360;
+    t.dataset.h = nh;
+    t.style.setProperty("--h", nh);
+    t.classList.remove("pop");
+    void t.offsetWidth;
+    t.classList.add("pop");
+  });
+
+  var hint = document.getElementById("hint");
+  setTimeout(function () { hint.classList.add("gone"); }, 9000);
+
+  /* headless test hooks (harmless in production):
+     ?append=N     -> append N extra batches synchronously, then recycle
+     ?autoscroll=N -> scroll to the bottom N times (real scroll/IO path),
+                      then stamp body[data-cn-done]                            */
+  var q = new URLSearchParams(location.search);
+  var app = parseInt(q.get("append") || "0", 10);
+  if (app > 0) for (var b = 0; b < app; b++) appendBatch(BATCH);
+  if (app > 0) recycle();
+  var asc = parseInt(q.get("autoscroll") || "0", 10);
+  if (asc > 0) {
+    var round = 0;
+    (function step() {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      round++;
+      if (round < asc) setTimeout(step, 300);
+      else {
+        document.body.dataset.cnDone = "1";
+        document.title = "ascroll-done tiles=" + tiles.length;
+      }
+    })();
+  }
+})();
+</script>
+</body>
+</html>
